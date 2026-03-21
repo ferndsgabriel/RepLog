@@ -1,13 +1,6 @@
-import { AuthContext } from '@/src/context/authContext';
 import { Stack } from 'expo-router';
-import { useContext } from 'react';
 
-export default function AuthLayout() {
-
-    const {isAuthenticated} = useContext(AuthContext);
-  
-  
-  
+export default function ProtectedLayout() {
 
   return (
     <Stack screenOptions={{ headerShown: false }}>

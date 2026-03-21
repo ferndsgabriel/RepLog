@@ -1,13 +1,14 @@
 import LoadingData from '@/src/components/ui/loading/loadingData';
+import CardContainer from '@/src/components/ui/others/CardContainer';
 import { AuthContext } from '@/src/context/authContext';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useContext, useState } from 'react';
 import { StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { Toast } from 'react-native-toast-message-ts';
 import MainDark from "../../assets/svg/replog/mainDark.svg";
 import MainLight from "../../assets/svg/replog/mainLight.svg";
-import CardContainer from '../../components/ui/CardContainer';
-import CustomView from '../../components/ui/CustomView';
 import GoogleSignIn from '../../components/ui/buttons/GoogleSignIn';
+import CustomView from '../../components/ui/others/CustomView';
 import { useThemeColor } from '../../hooks/use-theme-color';
 
 export default function LoginScreen() {
@@ -21,19 +22,15 @@ export default function LoginScreen() {
 
   const appList = [
     {
-      id:1,
       atv: 'Calcular dieta',
     },
     {
-      id:2,
       atv: 'Registrar cargas',
     },
     {
-      id:3,
       atv: 'Acompanhar sua evolução',
     },
     {
-      id:4,
       atv: 'Receber sugestões com IA',
     },
   ]
@@ -43,7 +40,8 @@ export default function LoginScreen() {
     try {
       await handleGoogleSingIn();
     } catch (error) {
-      console.error('Error signing in with Google:', error);
+      console.log('here', error);
+      Toast.error(error as string);
     }finally{
       setIsLoading(false);
     }

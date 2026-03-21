@@ -4,7 +4,6 @@ export interface UserTypes {
     photo:string;
     created_at:Date;
     updated_at:Date;
-    google_id:string;
     is_verified:boolean;
     email:string;
 }

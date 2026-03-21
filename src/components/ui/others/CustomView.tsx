@@ -1,6 +1,6 @@
 import React from 'react';
-import { StyleSheet, View, ViewProps } from "react-native";
-import { useThemeColor } from "../../hooks/use-theme-color";
+import { ScrollView, StyleSheet, View, ViewProps } from "react-native";
+import { useThemeColor } from "../../../hooks/use-theme-color";
 
 interface CustomViewProps extends ViewProps{
     children:React.ReactNode;
@@ -13,19 +13,26 @@ export default function CustomView({children, align = 'center', justify = 'cente
 
     const backgroundColor = useThemeColor({}, 'background');
     return(
-        <View  style={[{backgroundColor, alignItems:align, justifyContent:justify, gap}, styles.container]}
-        {...rest}>
-            {children}
-        </View>
+        <ScrollView 
+        style={{flex:1}}
+        >
+            <View   
+            style={[{backgroundColor, alignItems:align, justifyContent:justify, gap}, styles.container]}
+            {...rest}>
+                {children}
+            </View>
+        </ScrollView>
     )
 }
 
 const styles = StyleSheet.create({
     container:{
-        height:'100%',
+        minHeight:'100%',
         width:'100%',
         display:'flex',
         flexDirection:'column',
-        padding:24
+        padding:24,
+        paddingTop:90,
+        paddingBottom:120,
     }
 })

@@ -1,25 +1,25 @@
 import { StyleSheet, View, ViewProps } from "react-native";
 
-import { useThemeColor } from "../../hooks/use-theme-color";
+import { useThemeColor } from "../../../hooks/use-theme-color";
 
 
 
 interface CardContainerProps extends ViewProps{
 
     children:React.ReactNode;
-
     align?: "center" | "flex-start" | "flex-end" | "baseline" | "stretch";
-
     justify?: "center" | "flex-start" | "flex-end" | "space-between" | "space-around" | "space-evenly";
-
     gap?: number;
+    backgroundColor?: string;
+    flexDirection?: "row" | "column";
 
 }
 
-export default function CardContainer({children, align = 'center', justify = 'center', gap = 0, ...rest}:CardContainerProps){
-    const backgroundColor = useThemeColor({}, 'backgroundCard');
+export default function CardContainer({children, align = 'center', justify = 'center', gap = 0, backgroundColor: customBackgroundColor, flexDirection = 'column', ...rest}:CardContainerProps){
+    const themeBackgroundColor = useThemeColor({}, 'backgroundCard');
+    const backgroundColor = customBackgroundColor || themeBackgroundColor;
     return(
-        <View  style={[{backgroundColor, alignItems: align, justifyContent: justify, gap}, styles.container]}
+        <View  style={[{backgroundColor, alignItems: align, justifyContent: justify, gap, flexDirection}, styles.container]}
         {...rest}>
             {children}
         </View>
@@ -32,7 +32,6 @@ const styles = StyleSheet.create({
     container:{
         width:'100%',
         display:'flex',
-        flexDirection:'column',
         padding:24,
         boxShadow: [
             {

@@ -9,17 +9,20 @@ interface CustomInputProps extends TextInputProps {
 
 export default function CustomInput({ label, value, icon, ...rest }: CustomInputProps) {
 
-    const secundary = useThemeColor({}, 'backgroundCard');
+    
+    const secundary = useThemeColor({}, 'background');
+    const borderColor = useThemeColor({}, 'borderColor');
+    const color = useThemeColor({}, 'text');
 
     return (
-        <View style={[{ backgroundColor: secundary  }, styles.container]}>
+        <View style={[{ backgroundColor: secundary, borderColor  }, styles.container]}>
 
             {icon && <View style={styles.iconContainer}>{icon}</View>}
 
             <View style={styles.inputContainer}>
-                <Text style={styles.label}>{label}</Text>
+                <Text style={[styles.label, { color }]}>{label}</Text>
                 <TextInput {...rest} numberOfLines={1}
-                value={value} style={styles.input} />
+                value={value} style={[styles.input, { color }]} />
             </View>
         </View>
     )
@@ -34,6 +37,7 @@ const styles = StyleSheet.create({
         paddingVertical: 8,
         borderRadius: 8,
         overflow: 'hidden',
+        borderWidth: 1,
     },
     iconContainer: {
         width: 24,

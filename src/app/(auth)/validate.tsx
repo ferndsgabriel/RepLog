@@ -1,13 +1,13 @@
 import GreenButton from "@/src/components/ui/buttons/GreenButton";
 import WhiteButton from "@/src/components/ui/buttons/WhiteButton";
-import CardContainer from "@/src/components/ui/CardContainer";
-import CustomInput from "@/src/components/ui/CustomInput";
-import CustomView from "@/src/components/ui/CustomView";
+import CustomInput from "@/src/components/ui/inputs/CustomInput";
 import TermsOfUseModal from "@/src/components/ui/modal/childrens/termsOfUseModal";
 import DefaultCustomModal from "@/src/components/ui/modal/default/defaultCustomModal";
+import CardContainer from "@/src/components/ui/others/CardContainer";
+import CustomView from "@/src/components/ui/others/CustomView";
 import { AuthContext } from "@/src/context/authContext";
 import { useThemeColor } from "@/src/hooks/use-theme-color";
-import { deleteUser } from "@/src/lib/database/user";
+import { deleteCurrentUserAccount } from "@/src/lib/database/user";
 import AntDesign from '@expo/vector-icons/AntDesign';
 import Feather from '@expo/vector-icons/Feather';
 import Checkbox from 'expo-checkbox';
@@ -25,8 +25,9 @@ export default function Validatecreen() {
   const [showTermsModal, setShowTermsModal] = useState(false);
   const [isChecked, setChecked] = useState(false);
   const [isLoadingCancel, setIsLoadingCancel] = useState(false);
+  const [isLoadingValidate, setIsLoadingValidate] = useState(false);
   
-  const {handleSingOut, handleValidateUser} = useContext(AuthContext)
+  const {handleGoogleSingOut, handleValidateUser} = useContext(AuthContext)
 
   if (!user) {
     return <Redirect href="/(auth)/login"/>;
@@ -34,18 +35,14 @@ export default function Validatecreen() {
 
   const togleTermsModal = useCallback (()=>{
     setShowTermsModal(prev => !prev);
-  },[setShowTermsModal])
+  },[setShowTermsModal]);
 
 
   const handleCancel = async () =>{
-    const id = user?.user_id;
-
-    if (!id) return;
-    
     setIsLoadingCancel(true);
     try {
-      await deleteUser(id);
-      await handleSingOut();
+      await deleteCurrentUserAccount();
+      await handleGoogleSingOut();
       
     } catch (error) {
       console.log('Erro ao fazer logout, tentando novamente...');
@@ -55,10 +52,13 @@ export default function Validatecreen() {
   }
 
   const handleValidate = async () =>{
+    setIsLoadingValidate(true)
     try {
       await handleValidateUser();
     } catch (error) {
       console.log('Erro ao validar usuário, tente novamente.');
+    } finally {
+      setIsLoadingValidate(false)
     }
   }
   
@@ -108,11 +108,12 @@ export default function Validatecreen() {
 
       <View style={styles.containerButtons}>
 
-        <GreenButton title="Confirmar e criar conta" disabled={!isChecked} 
-        onPress={handleValidate}/>
+        <GreenButton title="Confirmar e criar conta" disabled={!isChecked || isLoadingCancel} 
+        onPress={handleValidate} isLoading={isLoadingValidate}/>
 
         <WhiteButton title="Cancelar" icon={<AntDesign name="arrow-left" size={16} color={color} />} isLoading={isLoadingCancel} 
-        onPress={handleCancel}/>
+        onPress={handleCancel} disabled={isLoadingValidate}/>
+        
       </View>
       
       <DefaultCustomModal title="Termos de uso" visible={showTermsModal} onRequestClose={togleTermsModal}>

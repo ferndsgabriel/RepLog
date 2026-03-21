@@ -1,6 +1,6 @@
 import { useThemeColor } from '@/src/hooks/use-theme-color';
 import AntDesign from '@expo/vector-icons/AntDesign';
-import { Modal, ModalProps, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Modal, ModalProps, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 interface DefaultCustomModalProps extends ModalProps{
     title:string;
@@ -39,11 +39,9 @@ export default function DefaultCustomModal({
                             <AntDesign name="close" size={16} color={color} style={{opacity:0.5}}/>
                         </TouchableOpacity>
                     </View>
-                    <ScrollView  
-                        showsVerticalScrollIndicator={true}
-                    >
+                    <View style={{width:'100%'}}>
                         {children}
-                    </ScrollView>
+                    </View>
                 </View>
             </View>
             
