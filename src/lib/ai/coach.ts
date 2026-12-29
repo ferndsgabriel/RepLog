@@ -3,8 +3,9 @@ import { nutrition } from '../nutrition';
 import { getState, saveToken, update, useStore } from '../store';
 import { exKey, history, volumeTargets, weeklySets } from '../training';
 import type { Entry, Prefs, Target } from '../types';
+import { chatgptAccess, revokeChatGPT } from './chatgpt';
 import { extractJson, parseAnalysis, parsePlan, parseTarget } from './parse';
-import { providerOf } from './providers';
+import { CHATGPT, CreditError, providerOf } from './providers';
 
 /** Protocolo de acompanhamento: regras fixas que valem para toda conversa com a IA. */
 const PROTOCOL = `Você é o treinador do app RepLog. Seu trabalho é fazer a pessoa evoluir em carga, repetições e volume, com segurança.
@@ -26,22 +27,32 @@ export function useAI(): AIStatus {
   return net.isConnected === false || net.isInternetReachable === false ? 'offline' : 'ready';
 }
 
-/** Valida o token listando os modelos da conta: não gasta créditos. */
+/** Valida o token de verdade: lista os modelos e faz um pedido mínimo, porque listar funciona mesmo sem créditos. */
 export async function connect(provider: string, token: string, baseUrl = '') {
   const p = providerOf(provider), base = baseUrl.trim().replace(/\/+$/, ''), key = token.trim();
   if (!key) throw new Error('Cole o token primeiro.');
   if (p.needsUrl && !/^https:\/\/\S+$/.test(base)) throw new Error('Informe a URL do serviço, começando com https://');
   const models = await p.list(key, base);
   if (!models?.length) throw new Error('O token funciona, mas a conta não tem modelos disponíveis.');
+  try { await p.ask({ token: key, model: models[0], base, system: 'Responda somente com JSON.', prompt: 'Responda {"ok":true}' }); }
+  catch (e) { if (e instanceof CreditError) throw e; } // outras falhas podem ser só deste modelo, que dá para trocar
+  if (getState().data.ai?.provider === CHATGPT.id) await revokeChatGPT();
   await saveToken(key);
   await update({ ai: { provider: p.id, model: models[0], models: models.slice(0, 30), baseUrl: base } });
 }
-export async function disconnect() { await saveToken(undefined); await update({ ai: undefined }); }
+/** Devolve false se a OpenAI não confirmou o encerramento da sessão. */
+export async function disconnect() {
+  const ok = getState().data.ai?.provider !== CHATGPT.id || await revokeChatGPT();
+  await saveToken(undefined);
+  await update({ ai: undefined });
+  return ok;
+}
 
 async function ask(task: string, data: unknown) {
   const { token, data: { ai } } = getState();
   if (!token || !ai) throw new Error('Conecte sua IA nos ajustes.');
-  return extractJson(await providerOf(ai.provider).ask({ token, model: ai.model, base: ai.baseUrl ?? '', system: PROTOCOL, prompt: `${task}\n\nDados (JSON):\n${JSON.stringify(data)}` }));
+  const key = ai.provider === CHATGPT.id ? await chatgptAccess() : token;
+  return extractJson(await providerOf(ai.provider).ask({ token: key, model: ai.model, base: ai.baseUrl ?? '', system: PROTOCOL, prompt: `${task}\n\nDados (JSON):\n${JSON.stringify(data)}` }));
 }
 const person = () => {
   const { profile, prefs, bodyLog } = getState().data;

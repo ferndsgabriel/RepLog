@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { extractJson, parsePlan, parseTarget } from '../src/lib/ai/parse.ts';
+import { authorizeUrl, readCallback, readIdToken, readStream } from '../src/lib/ai/oauth.ts';
+import { isCreditIssue } from '../src/lib/ai/providers.ts';
 import { COMMON_GYM } from '../src/lib/catalog.ts';
 import { nutrition } from '../src/lib/nutrition.ts';
 import { applyTarget, buildPlan, exKey, history, makeEntry, nextTarget, tiktokUrl, volumeTargets } from '../src/lib/training.ts';
@@ -52,6 +54,35 @@ test('IA: descarta dados inválidos do plano', () => {
   const p = parsePlan(extractJson('```json\n{"days":[{"name":"A","weekday":9,"exercises":[{"name":"Supino","muscle":"peito","equipmentId":"nao","sets":99},{"name":"X","muscle":"asa"}]}]}\n```'), prefs, gym);
   assert.equal(p.days[0].weekday, 1); assert.equal(p.days[0].exercises.length, 1); assert.equal(p.days[0].exercises[0].sets, 8); assert.equal(p.days[0].exercises[0].equipmentId, undefined);
   assert.throws(() => parsePlan({}, prefs, gym)); assert.throws(() => extractJson('oi'));
+});
+test('IA: separa falta de créditos de limite de uso', () => {
+  assert.ok(isCreditIssue(400, 'Your credit balance is too low to access the Anthropic API.'));
+  assert.ok(isCreditIssue(429, 'insufficient_quota You exceeded your current quota'));
+  assert.ok(!isCreditIssue(429, 'rate_limit_exceeded Rate limit reached'));
+});
+test('ChatGPT: primeiro login registra, os próximos reaproveitam', () => {
+  const a = { state: 's', nonce: 'n', challenge: 'c', redirectUri: 'http://127.0.0.1:50000/auth/callback' };
+  const first = new URL(authorizeUrl({ hostId: 'urn:uuid:1' }, a)).searchParams, again = new URL(authorizeUrl({ hostId: 'urn:uuid:1', clientId: 'oaiapp_1', email: 'a@b.c' }, a)).searchParams;
+  assert.equal(first.get('client_id'), 'dynamic_agent_client'); assert.equal(first.get('agent_name_hint'), 'RepLog'); assert.equal(first.get('redirect_uri'), a.redirectUri);
+  assert.equal(again.get('client_id'), 'oaiapp_1'); assert.equal(again.get('agent_name_hint'), null);
+});
+test('ChatGPT: só aceita o retorno do próprio login', () => {
+  const get = (q: string) => `GET /auth/callback?${q} HTTP/1.1\r\nHost: x\r\n\r\n`;
+  assert.deepEqual(readCallback(get('code=abc&state=s&client_id=oaiapp_1&scope=a+b'), 's'), { code: 'abc', clientId: 'oaiapp_1' });
+  assert.deepEqual(readCallback(get('code=abc&state=s'), 's', 'oaiapp_1'), { code: 'abc', clientId: 'oaiapp_1' });
+  assert.equal(readCallback(get('code=abc&state=outro&client_id=oaiapp_1'), 's'), undefined);
+  assert.equal(readCallback('GET /favicon.ico HTTP/1.1\r\n\r\n', 's'), undefined);
+  for (const [q, saved] of [['error=access_denied&state=s'], ['code=abc&state=s'], ['code=a&state=s&client_id=x', 'oaiapp_1']]) assert.ok('error' in readCallback(get(q), 's', saved)!);
+});
+test('ChatGPT: valida o token de identidade', () => {
+  const jwt = (o: object) => `h.${Buffer.from(JSON.stringify({ iss: 'https://auth.openai.com', aud: 'c', exp: 2e9, nonce: 'n', sub: 'u', email: 'joão@x.com', ...o })).toString('base64url')}.s`;
+  assert.deepEqual(readIdToken(jwt({}), 'c', 'n', 1e12), { subject: 'u', email: 'joão@x.com' });
+  for (const bad of [{ iss: 'x' }, { aud: 'z' }, { exp: 1 }, { nonce: 'z' }]) assert.throws(() => readIdToken(jwt(bad), 'c', 'n', 1e12));
+});
+test('ChatGPT: lê a resposta em streaming', () => {
+  const ev = (o: object) => `event: x\ndata: ${JSON.stringify(o)}\n\n`, d = (delta: string) => ev({ type: 'response.output_text.delta', delta });
+  assert.equal(readStream(d('{"a"') + d(':1}') + ev({ type: 'response.completed' })), '{"a":1}');
+  assert.throws(() => readStream(d('x'))); assert.throws(() => readStream(ev({ type: 'response.failed' })));
 });
 test('macros fecham com as calorias', () => {
   const n = nutrition({ weight: 80, height: 178, age: 30, sex: 'male', activity: 'moderatelyActive', goal: 'gainMuscle' });

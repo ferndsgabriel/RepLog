@@ -42,6 +42,7 @@ export default {
           }
         }
       ],
+      "expo-web-browser",
       "expo-secure-store",
       "expo-document-picker"
     ],

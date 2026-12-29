@@ -14,7 +14,7 @@ export default function Settings() {
   });
   return (
     <Screen tabs title="Ajustes">
-      <LinkRow icon="zap" title="Inteligência artificial" text={ai === 'hidden' ? 'Conecte sua IA para liberar sugestões e análises' : `${providerOf(data.ai?.provider).label} conectado${ai === 'offline' ? ' · sem internet' : ''}`} onPress={() => router.push('/ia')} />
+      <LinkRow icon="zap" title="Inteligência artificial" text={ai === 'hidden' ? 'Entre com o ChatGPT ou use um token' : `${providerOf(data.ai?.provider).label} conectado${ai === 'offline' ? ' · sem internet' : ''}`} onPress={() => router.push('/ia')} />
       <LinkRow icon="tool" title="Equipamentos" text={`${data.equipment.length} cadastrados`} onPress={() => router.push('/equipamentos')} />
       <Card title="Seus dados">
         <Txt>Não há conta nem servidor: tudo fica neste aparelho. Se desinstalar o app sem um backup, você perde o histórico.</Txt>

@@ -52,12 +52,12 @@ export function Card({ title, right, highlight, style, children }: { title?: str
 }
 export function Row({ children, wrap }: { children: ReactNode; wrap?: boolean }) { return <View style={[s.row, wrap && { flexWrap: 'wrap' }]}>{children}</View>; }
 
-export function Button({ label, icon, kind = 'primary', loading, disabled, onPress, grow }: { label: string; icon?: IconName; kind?: 'primary' | 'soft' | 'danger'; loading?: boolean; disabled?: boolean; grow?: boolean; onPress: () => void }) {
+export function Button({ label, icon, kind = 'primary', loading, disabled, onPress, grow }: { label: string; icon?: IconName; kind?: 'primary' | 'soft' | 'danger' | 'black'; loading?: boolean; disabled?: boolean; grow?: boolean; onPress: () => void }) {
   const c = useColors(), off = disabled || loading;
-  const color = kind === 'primary' ? '#fff' : kind === 'danger' ? c.danger : c.accent;
+  const color = kind === 'primary' || kind === 'black' ? '#fff' : kind === 'danger' ? c.danger : c.accent;
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!off, busy: !!loading }} disabled={off} onPress={onPress}
-      style={({ pressed }) => [s.button, grow && { flex: 1 }, { backgroundColor: kind === 'primary' ? c.main : c.field, opacity: off ? 0.5 : pressed ? 0.8 : 1 }]}>
+      style={({ pressed }) => [s.button, grow && { flex: 1 }, { backgroundColor: kind === 'primary' ? c.main : kind === 'black' ? '#000' : c.field, opacity: off ? 0.5 : pressed ? 0.8 : 1 }]}>
       {loading ? <ActivityIndicator size="small" color={color} /> : icon && <Feather name={icon} size={18} color={color} />}
       <Text style={[s.buttonText, { color }]}>{label}</Text>
     </Pressable>

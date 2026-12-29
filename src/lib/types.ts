@@ -29,7 +29,7 @@ export interface Target { kg: number; reps: number; sets: number; reason: string
 export interface Entry extends Exercise { log: SetLog[]; target?: Target }
 export interface Session { id: string; date: string; name: string; dayId?: string; entries: Entry[]; cardioMin: number; durationMin?: number }
 export interface Analysis { date: string; summary: string; insights: string[]; actions: string[] }
-export interface AIConfig { provider: string; model: string; models: string[]; baseUrl?: string }
+export interface AIConfig { provider: string; model: string; models: string[]; baseUrl?: string; account?: string }
 export interface AppData {
   profile?: Profile; prefs: Prefs; equipment: Equipment[]; plan?: Plan;
   bodyLog: { date: string; kg: number }[]; active?: Session; analysis?: Analysis; ai?: AIConfig;
