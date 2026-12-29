@@ -55,14 +55,26 @@ jobs:
           zip -qry "RepLog-$GITHUB_REF_NAME.ipa" Payload
       - uses: actions/upload-artifact@v4
         with: { name: ipa, path: '*.ipa', if-no-files-found: error }
+  # O APK é publicado assim que fica pronto; o IPA entra na mesma release depois.
   release:
-    needs: [android, ios]
+    needs: android
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
-        with: { path: files, merge-multiple: true }
-      - run: gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --title "RepLog $GITHUB_REF_NAME" --generate-notes
+        with: { name: apk }
+      - run: gh release create "$GITHUB_REF_NAME" *.apk --repo "$GITHUB_REPOSITORY" --title "RepLog $GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+  release-ios:
+    needs: [release, ios]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: ipa }
+      - run: gh release upload "$GITHUB_REF_NAME" *.ipa --clobber --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
