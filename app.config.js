@@ -1,18 +1,21 @@
 export default {
   expo: {
-    name: "replog",
+    name: "RepLog",
     slug: "replog",
-    version: "1.0.0",
+    version: process.env.APP_VERSION || "2.0.0",
     orientation: "portrait",
     icon: "./src/assets/images/icon.png",
     scheme: "replog",
     userInterfaceStyle: "automatic",
     ios: {
       supportsTablet: true,
-      bundleIdentifier: "com.replog.ios.app"
+      bundleIdentifier: "com.replog.ios.app",
+      buildNumber: process.env.APP_BUILD || "1",
+      infoPlist: { ITSAppUsesNonExemptEncryption: false }
     },
     android: {
       package: "com.replog.android.app",
+      versionCode: Number(process.env.APP_BUILD) || 1,
       adaptiveIcon: {
         backgroundColor: "#E6F4FE",
         foregroundImage: "./src/assets/images/android-icon-foreground.png",
@@ -39,12 +42,8 @@ export default {
           }
         }
       ],
-      [
-        "@ademhatay/expo-google-signin"
-      ],
-      "expo-web-browser",
       "expo-secure-store",
-      "expo-sqlite"
+      "expo-document-picker"
     ],
     experiments: {
       typedRoutes: true,

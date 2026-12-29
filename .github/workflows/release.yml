@@ -1,0 +1,68 @@
+name: Release
+# Crie uma tag (git tag v2.0.0 && git push origin v2.0.0) para publicar APK e IPA na aba Releases.
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+env:
+  APP_BUILD: ${{ github.run_number }}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --legacy-peer-deps
+      - run: npm run typecheck
+      - run: npm test
+  android:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: echo "APP_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+      - run: npm ci --legacy-peer-deps
+      - run: npx expo prebuild --platform android --no-install
+      # Assina com a chave de debug do template: instala direto, mas não serve para a Play Store.
+      - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+        working-directory: android
+      - run: mv android/app/build/outputs/apk/release/app-release.apk "RepLog-$GITHUB_REF_NAME.apk"
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: '*.apk', if-no-files-found: error }
+  ios:
+    needs: check
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: echo "APP_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+      - run: npm ci --legacy-peer-deps
+      - run: npx expo prebuild --platform ios
+      # Sem conta Apple Developer: IPA sem assinatura, para instalar com AltStore ou Sideloadly.
+      - run: |
+          set -o pipefail
+          xcodebuild -workspace ios/*.xcworkspace -scheme RepLog -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tail -n 200
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/RepLog.app Payload/
+          zip -qry "RepLog-$GITHUB_REF_NAME.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: ipa, path: '*.ipa', if-no-files-found: error }
+  release:
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: files, merge-multiple: true }
+      - run: gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --title "RepLog $GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
